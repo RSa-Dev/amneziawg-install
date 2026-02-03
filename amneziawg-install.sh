@@ -1,7 +1,7 @@
 #!/bin/bash
 
-# AmneziaWG server installer
-# https://github.com/varckin/amneziawg-install
+# AmneziaWG 2.0 server installer
+# based on https://github.com/varckin/amneziawg-install
 
 RED='\033[0;31m'
 ORANGE='\033[0;33m'
@@ -177,32 +177,30 @@ function readH1AndH2AndH3AndH4() {
 	done
 }
 
-function generateRangeH1AndH2AndH3AndH4() {
-	RANDOM_AWG_H1_1=$(shuf -i5-2147483647 -n1)
-	RANDOM_AWG_H1=$(shuf -i${RANDOM_AWG_H1_1}-2147483647 -n1)
-	RANDOM_AWG_H2_1=$(shuf -i5-2147483647 -n1)
-	RANDOM_AWG_H2=$(shuf -i${RANDOM_AWG_H2_1}-2147483647 -n1)
-	RANDOM_AWG_H3_1=$(shuf -i5-2147483647 -n1)
-	RANDOM_AWG_H3=$(shuf -i${RANDOM_AWG_H3_1}-2147483647 -n1)
-	RANDOM_AWG_H4_1=$(shuf -i5-2147483647 -n1)
-	RANDOM_AWG_H4=$(shuf -i${RANDOM_AWG_H4_1}-2147483647 -n1)
+function generateRangesH1AndH2AndH3AndH4() {
+    declare -a H_NUMBERS
+    mapfile -t H_NUMBERS < <(shuf -i 5-2147483647 -n 8 | sort -n)       
+	RANDOM_AWG_H1="${H_NUMBERS[0]}-${H_NUMBERS[1]}"    
+	RANDOM_AWG_H2="${H_NUMBERS[2]}-${H_NUMBERS[3]}"
+	RANDOM_AWG_H3="${H_NUMBERS[4]}-${H_NUMBERS[5]}"
+	RANDOM_AWG_H4="${H_NUMBERS[6]}-${H_NUMBERS[7]}"	
 }
 
-function readRangeH1AndH2AndH3AndH4() {
+function readRangesH1AndH2AndH3AndH4() {
 	SERVER_AWG_H1=0
 	SERVER_AWG_H2=0
 	SERVER_AWG_H3=0
 	SERVER_AWG_H4=0
-	until [[ ${SERVER_AWG_H1} =~ ^[0-9]+$ ]] && (( ${SERVER_AWG_H1} >= 5 )) && (( ${SERVER_AWG_H1} <= 2147483647 )); do
+    until [[ ${SERVER_AWG_H1} =~ ^[0-9]+(-[0-9]+)$ ]]; do
 		read -rp "Server AmneziaWG H1 [5-2147483647]: " -e -i ${RANDOM_AWG_H1} SERVER_AWG_H1
 	done
-	until [[ ${SERVER_AWG_H2} =~ ^[0-9]+$ ]] && (( ${SERVER_AWG_H2} >= 5 )) && (( ${SERVER_AWG_H2} <= 2147483647 )); do
+    until [[ ${SERVER_AWG_H2} =~ ^[0-9]+(-[0-9]+)$ ]]; do
 		read -rp "Server AmneziaWG H2 [5-2147483647]: " -e -i ${RANDOM_AWG_H2} SERVER_AWG_H2
 	done
-	until [[ ${SERVER_AWG_H3} =~ ^[0-9]+$ ]] && (( ${SERVER_AWG_H3} >= 5 )) && (( ${SERVER_AWG_H3} <= 2147483647 )); do
+    until [[ ${SERVER_AWG_H3} =~ ^[0-9]+(-[0-9]+)$ ]]; do
 		read -rp "Server AmneziaWG H3 [5-2147483647]: " -e -i ${RANDOM_AWG_H3} SERVER_AWG_H3
 	done
-	until [[ ${SERVER_AWG_H4} =~ ^[0-9]+$ ]] && (( ${SERVER_AWG_H4} >= 5 )) && (( ${SERVER_AWG_H4} <= 2147483647 )); do
+    until [[ ${SERVER_AWG_H4} =~ ^[0-9]+(-[0-9]+)$ ]]; do
 		read -rp "Server AmneziaWG H4 [5-2147483647]: " -e -i ${RANDOM_AWG_H4} SERVER_AWG_H4
 	done
 }
@@ -246,12 +244,12 @@ function installQuestions() {
 		read -rp "Server AmneziaWG port [1-65535]: " -e -i "${RANDOM_PORT}" SERVER_PORT
 	done
 
-	# Adguard DNS by default
+	# Google & AdGuard DNS by default
 	until [[ ${CLIENT_DNS_1} =~ ^((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$ ]]; do
-		read -rp "First DNS resolver to use for the clients: " -e -i 1.1.1.1 CLIENT_DNS_1
+		read -rp "First DNS resolver to use for the clients: " -e -i 8.8.8.8 CLIENT_DNS_1
 	done
 	until [[ ${CLIENT_DNS_2} =~ ^((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$ ]]; do
-		read -rp "Second DNS resolver to use for the clients (optional): " -e -i 1.0.0.1 CLIENT_DNS_2
+		read -rp "Second DNS resolver to use for the clients (optional): " -e -i 1.1.1.1 CLIENT_DNS_2
 		if [[ ${CLIENT_DNS_2} == "" ]]; then
 			CLIENT_DNS_2="${CLIENT_DNS_1}"
 		fi
@@ -279,25 +277,47 @@ function installQuestions() {
 	done
 
 	# S1 && S2
-	generateS1AndS2
+	#generateS1AndS2
+	#while (( ${RANDOM_AWG_S1} + 56 == ${RANDOM_AWG_S2} )); do
+	#	generateS1AndS2
+	#done
+	#readS1AndS2
+	#while (( ${SERVER_AWG_S1} + 56 == ${SERVER_AWG_S2} )); do
+	#	echo "AmneziaWG require S1 + 56 <> S2"
+	#	readS1AndS2
+	#done
+
+	# S1 && S2 && S3 && S4 - for AWG 2.0 
+	generateS1AndS2AndS3AndS4
 	while (( ${RANDOM_AWG_S1} + 56 == ${RANDOM_AWG_S2} )); do
-		generateS1AndS2
+		generateS1AndS2AndS3AndS4
 	done
-	readS1AndS2
+	readS1AndS2AndS3AndS4
 	while (( ${SERVER_AWG_S1} + 56 == ${SERVER_AWG_S2} )); do
 		echo "AmneziaWG require S1 + 56 <> S2"
 		readS1AndS2
 	done
 
 	# H1 && H2 && H3 && H4
-	generateH1AndH2AndH3AndH4
+	#generateH1AndH2AndH3AndH4
+	#while (( ${RANDOM_AWG_H1} == ${RANDOM_AWG_H2} )) || (( ${RANDOM_AWG_H1} == ${RANDOM_AWG_H3} )) || (( ${RANDOM_AWG_H1} == ${RANDOM_AWG_H4} )) || (( ${RANDOM_AWG_H2} == ${RANDOM_AWG_H3} )) || (( ${RANDOM_AWG_H2} == ${RANDOM_AWG_H4} )) || (( ${RANDOM_AWG_H3} == ${RANDOM_AWG_H4} )); do
+	#	generateH1AndH2AndH3AndH4
+	#done
+	#readH1AndH2AndH3AndH4
+	#while (( ${SERVER_AWG_H1} == ${SERVER_AWG_H2} )) || (( ${SERVER_AWG_H1} == ${SERVER_AWG_H3} )) || (( ${SERVER_AWG_H1} == ${SERVER_AWG_H4} )) || (( ${SERVER_AWG_H2} == ${SERVER_AWG_H3} )) || (( ${SERVER_AWG_H2} == ${SERVER_AWG_H4} )) || (( ${SERVER_AWG_H3} == ${SERVER_AWG_H4} )); do
+	#	echo "AmneziaWG require H1 and H2 and H3 and H4 be different"
+	#	readH1AndH2AndH3AndH4
+	#done
+	
+	# H1 && H2 && H3 && H4 - for AWG 2.0
+	generateRangesH1AndH2AndH3AndH4
 	while (( ${RANDOM_AWG_H1} == ${RANDOM_AWG_H2} )) || (( ${RANDOM_AWG_H1} == ${RANDOM_AWG_H3} )) || (( ${RANDOM_AWG_H1} == ${RANDOM_AWG_H4} )) || (( ${RANDOM_AWG_H2} == ${RANDOM_AWG_H3} )) || (( ${RANDOM_AWG_H2} == ${RANDOM_AWG_H4} )) || (( ${RANDOM_AWG_H3} == ${RANDOM_AWG_H4} )); do
-		generateH1AndH2AndH3AndH4
+		generateRangesH1AndH2AndH3AndH4
 	done
-	readH1AndH2AndH3AndH4
+	readRangesH1AndH2AndH3AndH4
 	while (( ${SERVER_AWG_H1} == ${SERVER_AWG_H2} )) || (( ${SERVER_AWG_H1} == ${SERVER_AWG_H3} )) || (( ${SERVER_AWG_H1} == ${SERVER_AWG_H4} )) || (( ${SERVER_AWG_H2} == ${SERVER_AWG_H3} )) || (( ${SERVER_AWG_H2} == ${SERVER_AWG_H4} )) || (( ${SERVER_AWG_H3} == ${SERVER_AWG_H4} )); do
-		echo "AmneziaWG require H1 and H2 and H3 and H4 be different"
-		readH1AndH2AndH3AndH4
+		echo "AmneziaWG 2.0 requires H1 and H2 and H3 and H4 ranges not to overlap each other"
+		readRangesH1AndH2AndH3AndH4
 	done
 
 	echo ""
@@ -370,6 +390,8 @@ SERVER_AWG_JMIN=${SERVER_AWG_JMIN}
 SERVER_AWG_JMAX=${SERVER_AWG_JMAX}
 SERVER_AWG_S1=${SERVER_AWG_S1}
 SERVER_AWG_S2=${SERVER_AWG_S2}
+SERVER_AWG_S3=${SERVER_AWG_S3}
+SERVER_AWG_S4=${SERVER_AWG_S4}
 SERVER_AWG_H1=${SERVER_AWG_H1}
 SERVER_AWG_H2=${SERVER_AWG_H2}
 SERVER_AWG_H3=${SERVER_AWG_H3}
@@ -385,6 +407,8 @@ Jmin = ${SERVER_AWG_JMIN}
 Jmax = ${SERVER_AWG_JMAX}
 S1 = ${SERVER_AWG_S1}
 S2 = ${SERVER_AWG_S2}
+S3 = ${SERVER_AWG_S3}
+S4 = ${SERVER_AWG_S4}
 H1 = ${SERVER_AWG_H1}
 H2 = ${SERVER_AWG_H2}
 H3 = ${SERVER_AWG_H3}
@@ -523,6 +547,8 @@ Jmin = ${SERVER_AWG_JMIN}
 Jmax = ${SERVER_AWG_JMAX}
 S1 = ${SERVER_AWG_S1}
 S2 = ${SERVER_AWG_S2}
+S3 = ${SERVER_AWG_S3}
+S4 = ${SERVER_AWG_S4}
 H1 = ${SERVER_AWG_H1}
 H2 = ${SERVER_AWG_H2}
 H3 = ${SERVER_AWG_H3}
