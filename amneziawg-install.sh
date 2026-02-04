@@ -205,6 +205,67 @@ function readRangesH1AndH2AndH3AndH4() {
 	done
 }
 
+function generate_sip_register() {
+    declare -a HUAWEI_DOMAINS=("huawei.com" "www.huawei.com" "sip.huaweicloud.com" "sip.huawei.com" "cdn.huawei.com" "accounts.huawei.com" "fusionsolar.huawei.com" "support.huawei.com" "consumer.huawei.com")
+    declare -a SIP_USER_AGENTS=("Linphone/5.0.0" "Zoiper 5.0.0" "MicroSIP/3.0.0" "Bria 5.0.0" "Zephyr 2.0.0")
+	# Hexes
+    local call_id=$(openssl rand -hex 16)
+    local branch="z9hG4bK$(openssl rand -hex 12)"
+    local tag=$(openssl rand -hex 8)
+    # Randoms
+    local domain="${HUAWEI_DOMAINS[$RANDOM % ${#HUAWEI_DOMAINS[@]}]}"
+    local user_agent="${SIP_USER_AGENTS[$RANDOM % ${#SIP_USER_AGENTS[@]}]}"
+    local expires=$((RANDOM % (7200-1800+1) + 1800))
+    local ip_a=$((RANDOM % 255 + 1))
+    local ip_b=$((RANDOM % 255 + 1))
+    local ip_c=$((RANDOM % 255 + 1))
+    local ip_d=$((RANDOM % 255 + 1))
+
+    # Build the SIP packet with CRLF (\r\n) line endings
+    local packet="REGISTER sip:${domain} SIP/2.0\r
+Via: SIP/2.0/UDP 192.168.${ip_a}.${ip_b}:5060;branch=${branch}\r
+Max-Forwards: 70\r
+To: <sip:user@${domain}>\r
+From: <sip:user@${domain}>;tag=${tag}\r
+Call-ID: ${call_id}\r
+CSeq: 1 REGISTER\r
+Contact: <sip:user@192.168.${ip_c}.${ip_d}:5060>\r
+User-Agent: ${user_agent}\r
+Expires: ${expires}\r
+Content-Length: 0\r
+\r
+"
+    # Emit the binary packet (preserve the CRLFs)
+    printf "%b" "$packet"
+}
+
+function generate_i_packets() {
+    # Associative array to store packets (key → binary value)
+    declare -A IPACKETS
+
+    # Create the SIP REGISTER packet and store it
+    local sip_packet
+    sip_packet=$(generate_sip_register)
+    printf "%s\n" "$sip_packet"
+    
+    IPACKETS["I1"]="$sip_packet"
+
+    # Convert the binary packet to a hex string
+    local hex_string
+    hex_string=$(printf "%s" "$sip_packet" | hexdump -v -e '/1 "%02x"')
+
+	RANDOM_AWG_I1="<b 0x$hex_string>"
+    
+	# Output in the same format as the Python script
+    # printf "<b 0x%s>\n" "$hex_string"     #or
+    # echo "Obfuscating packet I1: <b 0x$hex_string>"
+}
+
+	function read_i_packets() {
+		SERVER_AWG_I1=${RANDOM_AWG_I1}
+		echo "Obfuscating packet I1: ${SERVER_AWG_I1}"
+	}
+
 function installQuestions() {
 	echo "AmneziaWG server installer (https://github.com/varckin/amneziawg-install)"
 	echo ""
@@ -319,7 +380,7 @@ function installQuestions() {
 		echo "AmneziaWG 2.0 requires H1 and H2 and H3 and H4 ranges not to overlap each other"
 		readRangesH1AndH2AndH3AndH4
 	done
-
+	
 	echo ""
 	echo "Okay, that was all I needed. We are ready to setup your AmneziaWG server now."
 	echo "You will be able to generate a client at the end of the installation."
@@ -395,7 +456,12 @@ SERVER_AWG_S4=${SERVER_AWG_S4}
 SERVER_AWG_H1=${SERVER_AWG_H1}
 SERVER_AWG_H2=${SERVER_AWG_H2}
 SERVER_AWG_H3=${SERVER_AWG_H3}
-SERVER_AWG_H4=${SERVER_AWG_H4}" >"${AMNEZIAWG_DIR}/params"
+SERVER_AWG_H4=${SERVER_AWG_H4}
+SERVER_AWG_I1=${SERVER_AWG_I1}
+SERVER_AWG_I2=${SERVER_AWG_I2}
+SERVER_AWG_I3=${SERVER_AWG_I3}
+SERVER_AWG_I4=${SERVER_AWG_I4}
+SERVER_AWG_I5=${SERVER_AWG_I5}" >"${AMNEZIAWG_DIR}/params"
 
 	# Add server interface
 	echo "[Interface]
@@ -412,7 +478,12 @@ S4 = ${SERVER_AWG_S4}
 H1 = ${SERVER_AWG_H1}
 H2 = ${SERVER_AWG_H2}
 H3 = ${SERVER_AWG_H3}
-H4 = ${SERVER_AWG_H4}" >"${SERVER_AWG_CONF}"
+H4 = ${SERVER_AWG_H4}
+I1 = ${SERVER_AWG_I1}
+I2 = ${SERVER_AWG_I2}
+I3 = ${SERVER_AWG_I3}
+I4 = ${SERVER_AWG_I4}
+I5 = ${SERVER_AWG_I5}" >"${SERVER_AWG_CONF}"
 
 	if pgrep firewalld; then
 		FIREWALLD_IPV4_ADDRESS=$(echo "${SERVER_AWG_IPV4}" | cut -d"." -f1-3)".0"
@@ -553,6 +624,11 @@ H1 = ${SERVER_AWG_H1}
 H2 = ${SERVER_AWG_H2}
 H3 = ${SERVER_AWG_H3}
 H4 = ${SERVER_AWG_H4}
+I1 = ${SERVER_AWG_I1}
+I2 = ${SERVER_AWG_I2}
+I3 = ${SERVER_AWG_I3}
+I4 = ${SERVER_AWG_I4}
+I5 = ${SERVER_AWG_I5}
 
 [Peer]
 PublicKey = ${SERVER_PUB_KEY}
